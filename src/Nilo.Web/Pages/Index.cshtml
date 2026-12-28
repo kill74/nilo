@@ -1,10 +1,38 @@
 ﻿@page
-@model IndexModel
+@model Nilo.Web.Pages.IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Tasks";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h1>Monitored tasks</h1>
+
+@if (Model.Tasks.Count == 0)
+{
+    <p>No tasks yet. Wrap a command with the <code>nilo</code> agent or call <code>POST /api/v1/runs</code> to create the first one.</p>
+}
+else
+{
+    <table class="task-table">
+        <thead>
+            <tr>
+                <th>Task</th>
+                <th>Status</th>
+                <th>Last run</th>
+                <th>Records</th>
+                <th>Exit code</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (TaskResponse task in Model.Tasks)
+            {
+                <tr>
+                    <td><a asp-page="/Tasks/Details" asp-route-name="@task.Name">@task.Name</a></td>
+                    <td><span class="status status-@task.Status.ToString().ToLowerInvariant()">@task.Status</span></td>
+                    <td>@(task.LastRunFinishedAt?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'") ?? "—")</td>
+                    <td>@(task.LastRunRecords?.ToString() ?? "—")</td>
+                    <td>@(task.LastRunExitCode?.ToString() ?? "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

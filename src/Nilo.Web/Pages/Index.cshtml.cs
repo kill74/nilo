@@ -1,12 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+﻿using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Nilo.Web.Pages;
 
-public class IndexModel : PageModel
+public sealed class IndexModel(TaskService taskService) : PageModel
 {
-    public void OnGet()
-    {
+    public IReadOnlyList<TaskResponse> Tasks { get; private set; } = [];
 
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        Tasks = await taskService.ListTasksAsync(cancellationToken);
     }
 }

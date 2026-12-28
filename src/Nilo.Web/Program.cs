@@ -22,8 +22,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton(TimeProvider.System);
-string connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? "Server=localhost,1433;Database=Nilo;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True";
+string? configuredConnectionString = builder.Configuration.GetConnectionString("Default");
+string connectionString = string.IsNullOrWhiteSpace(configuredConnectionString)
+    ? "Server=localhost,1433;Database=Nilo;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True"
+    : configuredConnectionString;
 builder.Services.AddNiloInfrastructure(connectionString);
 builder.Services.AddScoped<RunIngestionService>();
 builder.Services.AddScoped<TaskService>();
@@ -70,13 +72,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-if (!app.Environment.IsEnvironment("Testing"))
-{
-    app.UseHttpsRedirection();
-}
+app.UseMiddleware<LocalhostHttpsMiddleware>();
 
 app.UseRouting();
 app.UseMiddleware<ApiKeyAuthMiddleware>();
+app.UseMiddleware<DashboardAuthMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();

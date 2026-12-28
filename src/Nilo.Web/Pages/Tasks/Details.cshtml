@@ -1,0 +1,73 @@
+@page "/tasks/{name}"
+@model Nilo.Web.Pages.Tasks.DetailsModel
+@{
+    ViewData["Title"] = Model.Task?.Name;
+}
+
+<p><a asp-page="/Index">← All tasks</a></p>
+
+@if (Model.Task is { } task)
+{
+    <h1>@task.Name</h1>
+    <p><span class="status status-@task.Status.ToString().ToLowerInvariant()">@task.Status</span></p>
+
+    <h2>Rules</h2>
+    <dl class="rules">
+        <dt>Interval</dt>
+        <dd>@(task.IntervalMinutes is { } interval ? $"{interval} minutes" : "— (missing detection off)")</dd>
+        <dt>Grace period</dt>
+        <dd>@task.GraceMinutes minutes</dd>
+        <dt>Zero tolerance</dt>
+        <dd>@(task.ZeroTolerance?.ToString() ?? "— (rule off)")</dd>
+        <dt>Current zero streak</dt>
+        <dd>@task.ZeroStreak</dd>
+        <dt>Minimum ratio</dt>
+        <dd>@(task.MinRatio?.ToString() ?? "— (rule off)")</dd>
+        <dt>Warning exit codes</dt>
+        <dd>@(task.WarnExitCodes.Count == 0 ? "—" : string.Join(", ", task.WarnExitCodes))</dd>
+        <dt>Created</dt>
+        <dd>@task.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</dd>
+        <dt>Last completed</dt>
+        <dd>@(task.LastCompletedAt?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'") ?? "—")</dd>
+    </dl>
+
+    <h2>Run history</h2>
+    if (Model.Runs is { } runs && runs.Items.Count > 0)
+    {
+        <table class="task-table">
+            <thead>
+                <tr>
+                    <th>Finished</th>
+                    <th>Exit code</th>
+                    <th>Records</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (RunItemResponse run in runs.Items)
+                {
+                    <tr>
+                        <td>@run.FinishedAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</td>
+                        <td>@run.ExitCode</td>
+                        <td>@(run.Records?.ToString() ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <nav class="pagination">
+            @if (runs.Page > 1)
+            {
+                <a asp-page="/Tasks/Details" asp-route-name="@task.Name" asp-route-page="@(runs.Page - 1)">← Previous</a>
+            }
+            <span>Page @runs.Page of @Math.Max(1, (int)Math.Ceiling(runs.TotalCount / (double)runs.PageSize)) (@runs.TotalCount runs)</span>
+            @if (runs.Page * runs.PageSize < runs.TotalCount)
+            {
+                <a asp-page="/Tasks/Details" asp-route-name="@task.Name" asp-route-page="@(runs.Page + 1)">Next →</a>
+            }
+        </nav>
+    }
+    else
+    {
+        <p>No runs recorded yet.</p>
+    }
+}
