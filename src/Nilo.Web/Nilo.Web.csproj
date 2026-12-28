@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nilo.Infrastructure\Nilo.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
