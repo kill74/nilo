@@ -1,0 +1,75 @@
+// Global base styles: box model, body, utilities and form defaults.
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--color-page);
+    color: var(--color-text);
+}
+
+// Visually hidden, for example table captions.
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+// Visible keyboard focus for interactive elements.
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+// Forms (login).
+form label {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-weight: 600;
+}
+
+form input[type="password"] {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+button[type="submit"] {
+    padding: var(--space-2) var(--space-4);
+}
+
+.error-summary {
+    color: var(--color-status-failing);
+    margin-bottom: var(--space-4);
+}
+
+.text-danger {
+    color: var(--color-status-failing);
+}
+
+// Respect reduced motion for any animation or transition.
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
+}
