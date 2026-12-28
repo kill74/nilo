@@ -29,6 +29,7 @@ nilo run --task import-customers -- python import.py
 - [Architecture](architecture.md) — components, data model, and rules.
 - [API reference](api.md) — ingestion, task configuration, and history.
 - [Configuration](configuration.md) — environment variables and task rules.
+- [Development](development.md) — commands, layout, conventions, and CI.
 
 ## Status
 
