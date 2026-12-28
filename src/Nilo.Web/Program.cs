@@ -18,12 +18,15 @@ if (string.IsNullOrWhiteSpace(niloOptions.ApiKey))
 builder.Services.AddSingleton(Options.Create(niloOptions));
 
 // Add services to the container.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton(TimeProvider.System);
 string connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Server=localhost,1433;Database=Nilo;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True";
 builder.Services.AddNiloInfrastructure(connectionString);
 builder.Services.AddScoped<RunIngestionService>();
+builder.Services.AddScoped<TaskService>();
 
 var app = builder.Build();
 
@@ -76,6 +79,7 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 app.MapRunEndpoints();
+app.MapTaskEndpoints();
 app.MapGet("/health", HealthAsync);
 
 // Migrate at startup so `docker compose up` needs no manual step. A failed
