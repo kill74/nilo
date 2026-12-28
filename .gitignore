@@ -1,0 +1,24 @@
+# .NET
+bin/
+obj/
+out/
+artifacts/
+*.user
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Go
+agent/nilo
+*.test
+coverage.out
+
+# Environment / secrets
+.env
+!.env.example
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
