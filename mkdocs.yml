@@ -1,0 +1,59 @@
+site_name: Nilo
+site_description: Catch scheduled jobs that fail, go missing or silently import nothing.
+site_url: https://kill74.github.io/nilo/
+repo_name: kill74/nilo
+repo_url: https://github.com/kill74/nilo
+
+# The implementation specification is linked from the repository, not
+# published as a site page.
+exclude_docs: |
+  ^NILO\.md$
+
+theme:
+  name: material
+  language: en
+  favicon: assets/brand/logo.svg
+  logo: assets/brand/logo.svg
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/kill74/nilo
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Architecture: architecture.md
+  - API reference: api.md
+  - Configuration: configuration.md
+  - Development: development.md

@@ -19,6 +19,9 @@ coverage.out
 !.env.example
 *.local
 
+# Docs site build output
+site/
+
 # OS
 .DS_Store
 Thumbs.db
