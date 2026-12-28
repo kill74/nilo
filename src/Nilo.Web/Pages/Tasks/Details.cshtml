@@ -14,9 +14,9 @@
     <h2>Rules</h2>
     <dl class="rules">
         <dt>Interval</dt>
-        <dd>@(task.IntervalMinutes is { } interval ? $"{interval} minutes" : "— (missing detection off)")</dd>
+        <dd>@(task.IntervalMinutes is { } interval ? $"{interval} minute{(interval == 1 ? "" : "s")}" : "— (missing detection off)")</dd>
         <dt>Grace period</dt>
-        <dd>@task.GraceMinutes minutes</dd>
+        <dd>@task.GraceMinutes minute@(task.GraceMinutes == 1 ? "" : "s")</dd>
         <dt>Zero tolerance</dt>
         <dd>@(task.ZeroTolerance?.ToString() ?? "— (rule off)")</dd>
         <dt>Current zero streak</dt>
