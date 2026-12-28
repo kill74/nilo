@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using System.Net;
+using System.Net.Sockets;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,8 @@ public sealed class NiloApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     private readonly MsSqlContainer _container =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
+    public WebhookStub Webhook { get; private set; } = null!;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -37,13 +41,26 @@ public sealed class NiloApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
+        int webhookPort = FreePort();
+        Webhook = new WebhookStub(webhookPort);
         Environment.SetEnvironmentVariable("NILO_API_KEY", TestApiKey);
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", _container.GetConnectionString());
+        Environment.SetEnvironmentVariable("Nilo__WebhookUrl", $"http://127.0.0.1:{webhookPort}/hook");
     }
 
     public new async Task DisposeAsync()
     {
+        Webhook?.Dispose();
         await _container.DisposeAsync();
         await base.DisposeAsync();
+    }
+
+    private static int FreePort()
+    {
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
 }
