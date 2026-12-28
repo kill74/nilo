@@ -56,3 +56,23 @@ jobs:
           working-directory: agent
       - name: Test
         run: go test ./...
+
+  docs:
+    name: Docs build and link check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: Install docs tooling
+        run: pip install -r requirements-docs.txt
+      - name: Check internal links
+        run: python scripts/check-links.py
+      - name: Build site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: mkdocs build --strict
