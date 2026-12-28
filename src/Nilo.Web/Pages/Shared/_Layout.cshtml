@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Nilo</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" asp-page="/Index">Nilo</a>
+        <nav>
+            <a asp-page="/Index">Tasks</a>
+            @if (Context.Request.Cookies.ContainsKey("nilo.auth"))
+            {
+                <form method="post" asp-page="/Login" asp-page-handler="Logout" class="inline-form">
+                    <button type="submit" class="link-button">Log out</button>
+                </form>
+            }
+            else
+            {
+                <a asp-page="/Login">Log in</a>
+            }
+        </nav>
+    </header>
+    <main class="container">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <span>Nilo — catch failed, missing and silently empty scheduled jobs.</span>
+    </footer>
+</body>
+</html>

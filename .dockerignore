@@ -1,0 +1,11 @@
+.git
+.github
+**/bin/
+**/obj/
+agent/
+tests/
+docs/
+.env
+*.md
+Dockerfile
+docker-compose.yml

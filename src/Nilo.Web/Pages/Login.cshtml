@@ -1,0 +1,17 @@
+@page
+@model Nilo.Web.Pages.LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<h1>Log in to Nilo</h1>
+<p>Enter the API key (<code>NILO_API_KEY</code>) to view monitored tasks.</p>
+
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="All" class="error-summary"></div>
+    <label for="ApiKey">API key</label>
+    <input type="password" id="ApiKey" name="ApiKey" autocomplete="current-password" required autofocus />
+    <button type="submit">Log in</button>
+</form>
