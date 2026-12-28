@@ -27,6 +27,7 @@ string connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddNiloInfrastructure(connectionString);
 builder.Services.AddScoped<RunIngestionService>();
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddHostedService<MissingMonitorService>();
 
 var app = builder.Build();
 
