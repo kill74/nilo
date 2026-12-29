@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Nilo.Web.Pages;
 
-public sealed class LoginModel(IOptions<NiloOptions> options) : PageModel
+public sealed partial class LoginModel(IOptions<NiloOptions> options, ILogger<LoginModel> logger) : PageModel
 {
     [BindProperty]
     public string ApiKey { get; set; } = string.Empty;
@@ -24,6 +24,7 @@ public sealed class LoginModel(IOptions<NiloOptions> options) : PageModel
 
     public IActionResult OnPost()
     {
+        string? remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
         string expected = options.Value.ApiKey;
         if (!string.IsNullOrEmpty(expected) && ApiKeyAuthMiddleware.FixedEquals(expected, ApiKey))
         {
@@ -38,18 +39,39 @@ public sealed class LoginModel(IOptions<NiloOptions> options) : PageModel
                     Path = "/",
                 });
             string returnUrl = ReturnUrl is not null && Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "/";
+            LogLoginSucceeded(logger, remoteIp);
             return LocalRedirect(returnUrl);
         }
 
+        LogLoginFailed(logger, remoteIp);
         ModelState.AddModelError(string.Empty, "Invalid API key.");
         return Page();
     }
 
     public IActionResult OnPostLogout()
     {
-        Response.Cookies.Delete(DashboardAuth.CookieName, new CookieOptions { Path = "/" });
+        string? remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+        LogLogout(logger, remoteIp);
+        Response.Cookies.Delete(
+            DashboardAuth.CookieName,
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Path = "/",
+            });
         return RedirectToPage("/Login");
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Dashboard login succeeded from {RemoteIp}.")]
+    private static partial void LogLoginSucceeded(ILogger logger, string? remoteIp);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Dashboard login failed from {RemoteIp}.")]
+    private static partial void LogLoginFailed(ILogger logger, string? remoteIp);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Dashboard logout from {RemoteIp}.")]
+    private static partial void LogLogout(ILogger logger, string? remoteIp);
 
     private bool IsAuthenticated() =>
         DashboardAuth.IsValid(Request.Cookies[DashboardAuth.CookieName], options.Value.ApiKey);

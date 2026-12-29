@@ -1,4 +1,6 @@
 @page
+@using Microsoft.AspNetCore.RateLimiting
+@attribute [EnableRateLimiting("login")]
 @model Nilo.Web.Pages.LoginModel
 @{
     ViewData["Title"] = "Log in";
