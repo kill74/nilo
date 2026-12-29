@@ -8,9 +8,12 @@ public sealed class NiloDbContextFactory : IDesignTimeDbContextFactory<NiloDbCon
 {
     public NiloDbContext CreateDbContext(string[] args)
     {
-        string connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__Default")
-            ?? "Server=localhost,1433;Database=Nilo;User Id=sa;Password=Your_strong_password1;TrustServerCertificate=True";
+        string? connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Default");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings__Default is required for EF design-time operations.");
+        }
         DbContextOptions<NiloDbContext> options = new DbContextOptionsBuilder<NiloDbContext>()
             .UseSqlServer(connectionString, sql => sql.MigrationsAssembly(typeof(NiloDbContext).Assembly.GetName().Name))
             .Options;

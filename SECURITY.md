@@ -18,7 +18,9 @@ public disclosure wherever possible.
   It grants both run ingestion and dashboard access.
 - Serve the dashboard over HTTPS when it is reachable beyond `localhost`
   (the server redirects non-loopback HTTP to HTTPS; terminate TLS in front
-  of it for real deployments).
+  of it for real deployments and set `Nilo__TrustedProxyIp` to the proxy's
+  address so forwarded headers are honored from that one hop only — see
+  `docs/deployment.md`).
 - The webhook URL can itself be a secret-bearing endpoint; keep it in
   configuration, never in code or tickets.
 - Command output is never sent to the API by the agent, but run metadata

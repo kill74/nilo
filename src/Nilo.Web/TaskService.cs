@@ -70,6 +70,7 @@ public sealed partial class TaskService(
                 }
 
                 await db.SaveChangesAsync(cancellationToken);
+                LogTaskSaved(logger, name, created);
                 TaskResponse saved = await db.Tasks
                     .AsNoTracking()
                     .Where(t => t.Id == task.Id)
@@ -160,4 +161,7 @@ public sealed partial class TaskService(
         Level = LogLevel.Warning,
         Message = "Database conflict saving task {Task}; retrying (attempt {Attempt}).")]
     private static partial void LogDatabaseConflict(ILogger logger, string task, int attempt);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Task {Task} saved; Created={Created}.")]
+    private static partial void LogTaskSaved(ILogger logger, string task, bool created);
 }

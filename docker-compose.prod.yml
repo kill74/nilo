@@ -1,0 +1,160 @@
+# Production deployment for Nilo (single instance). See docs/deployment.md.
+# Quickstart remains docker-compose.yml (loopback-only development setup).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-sql-image: &sql-image mcr.microsoft.com/mssql/server:2022-latest@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+
+services:
+  sqlserver:
+    image: *sql-image
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      ACCEPT_EULA: "Y"
+      # Break-glass administration only. The web/migrate services use the
+      # dedicated nilo_app / nilo_migrator logins created by db-init.
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env}"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks: [backend]
+    # NOTE: -C (trust certificate) is a loopback-only healthcheck exception
+    # inside the SQL container. The web-to-SQL connection validates the
+    # certificate once a CA exists; see docs/deployment.md.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  db-init:
+    profiles: ["init"]
+    image: *sql-image
+    restart: "no"
+    logging: *default-logging
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env}"
+      NILO_DB_MIGRATOR_PASSWORD: "${NILO_DB_MIGRATOR_PASSWORD:?set NILO_DB_MIGRATOR_PASSWORD in .env}"
+      NILO_DB_APP_PASSWORD: "${NILO_DB_APP_PASSWORD:?set NILO_DB_APP_PASSWORD in .env}"
+    volumes:
+      - ./deploy/sql/001-create-app-users.sql:/deploy/001-create-app-users.sql:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - /opt/mssql-tools18/bin/sqlcmd -S sqlserver,1433 -U sa -P "$$MSSQL_SA_PASSWORD" -C -b -i /deploy/001-create-app-users.sql -v NILO_DB_MIGRATOR_PASSWORD="$$NILO_DB_MIGRATOR_PASSWORD" NILO_DB_APP_PASSWORD="$$NILO_DB_APP_PASSWORD"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks: [backend]
+
+  migrate:
+    profiles: ["migrate"]
+    image: "${NILO_WEB_IMAGE:-nilo-web:local}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    logging: *default-logging
+    entrypoint: ["dotnet", "Nilo.Web.dll", "--migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      NILO_API_KEY: "${NILO_API_KEY:?set NILO_API_KEY in .env}"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=Nilo;User Id=nilo_migrator;Password=${NILO_DB_MIGRATOR_PASSWORD:?};Encrypt=True;TrustServerCertificate=${NILO_SQL_TRUST_CERT:-true};HostNameInCertificate=sqlserver"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks: [backend]
+
+  web:
+    image: "${NILO_WEB_IMAGE:-nilo-web:local}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+      NILO_API_KEY: "${NILO_API_KEY:?set NILO_API_KEY in .env}"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=Nilo;User Id=nilo_app;Password=${NILO_DB_APP_PASSWORD:?};Encrypt=True;TrustServerCertificate=${NILO_SQL_TRUST_CERT:-true};HostNameInCertificate=sqlserver"
+      Nilo__WebhookUrl: "${NILO_WEBHOOK_URL:-}"
+      Nilo__AutoMigrateOnStartup: "false"
+      Nilo__TrustedProxyIp: "${NILO_TRUSTED_PROXY_IP:-172.30.0.2}"
+      Nilo__RetentionEnabled: "${NILO_RETENTION_ENABLED:-false}"
+      Nilo__RunRetentionDays: "${NILO_RUN_RETENTION_DAYS:-0}"
+      Nilo__AlertRetentionDays: "${NILO_ALERT_RETENTION_DAYS:-0}"
+      AllowedHosts__0: "${NILO_ALLOWED_HOST:-nilo.example.com}"
+      AllowedHosts__1: "127.0.0.1"
+      AllowedHosts__2: "localhost"
+    ports:
+      # Loopback only: the TLS proxy is the public entry point. The loopback
+      # bind exists for local tunnels/incident access and is never LAN-exposed.
+      - "127.0.0.1:${NILO_HTTP_PORT:-8080}:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 128M
+    networks: [backend, frontend]
+
+  proxy:
+    profiles: ["proxy"]
+    image: docker.io/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      NILO_DOMAIN: "${NILO_DOMAIN:?set NILO_DOMAIN in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      frontend:
+        ipv4_address: 172.30.0.2
+
+networks:
+  backend:
+    internal: true
+  frontend:
+    ipam:
+      config:
+        - subnet: "172.30.0.0/24"
+
+volumes:
+  sqlserver-data:
+  caddy_data:
+  caddy_config:

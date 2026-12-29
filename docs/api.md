@@ -16,6 +16,8 @@ The comparison is constant-time. Errors are returned as
 | `GET /api/v1/tasks` | List tasks with status and last-run summary. |
 | `PUT /api/v1/tasks/{name}` | Create or configure a task's rules. |
 | `GET /api/v1/tasks/{name}/runs` | Paginated run history (newest first, page size capped at 100). |
+| `GET /api/v1/alerts` | Undelivered alerts (`state=dead` default, or `state=pending`). |
+| `GET /api/v1/metrics` | Prometheus-style gauges for alert/task counts. |
 | `GET /health` | Application and database status. No authentication. |
 
 ## `POST /api/v1/runs`
@@ -128,8 +130,46 @@ problem details.
 ## `GET /health`
 
 No authentication. Returns `200` with
-`{ "status": "Healthy", "database": "Healthy" }` when the database is
-reachable, otherwise `503` with both fields `Unhealthy`.
+`{ "status": "Healthy", "database": "Healthy", "pendingAlerts": 0, "deadAlerts": 0, "webhookConfigured": true }`
+when the database is reachable, otherwise `503` with `status` and
+`database` set to `Unhealthy`. The alert counts are informational only and
+never change the Healthy verdict.
+
+## Alerts and metrics
+
+`GET /api/v1/alerts` lists undelivered outbox alerts, newest first.
+`state=dead` (the default) returns alerts that exhausted all five delivery
+attempts; `state=pending` returns alerts still awaiting delivery. Query
+parameters `page` (default 1) and `pageSize` (default 50, clamped to 100)
+work as for run history. Any other `state` value returns `400`.
+
+```json
+{
+  "state": "dead",
+  "page": 1,
+  "pageSize": 50,
+  "totalCount": 1,
+  "items": [
+    {
+      "id": "7d3a1f2e-0000-4000-8000-000000000001",
+      "taskId": "23be3728-2474-4a55-b8e5-76fcb50f1c8c",
+      "taskName": "import-customers",
+      "fromStatus": "Healthy",
+      "toStatus": "Failing",
+      "reason": "Exit code 1.",
+      "createdAt": "2027-01-10T02:03:12Z",
+      "sentAt": null,
+      "attempts": 5,
+      "nextAttemptAt": "2027-01-10T02:15:00Z"
+    }
+  ]
+}
+```
+
+`GET /api/v1/metrics` returns Prometheus-style gauges as
+`text/plain; version=0.0.4`: `nilo_alerts_pending`, `nilo_alerts_dead`,
+`nilo_tasks_total`, and `nilo_webhook_configured` (1/0). Both endpoints
+require the Bearer key like every `/api/v1` route.
 
 ## Webhook payloads
 

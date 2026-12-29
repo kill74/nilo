@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,6 +30,23 @@ const attemptTimeout = 5 * time.Second
 // Overridable in tests to keep retry cases fast.
 var retryBaseDelay = 250 * time.Millisecond
 
+// HTTPError reports a non-2xx response from the API. Callers (the spool
+// drain) use StatusCode to distinguish permanent 4xx failures from
+// transient ones worth retrying later.
+type HTTPError struct {
+	StatusCode int
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("report request failed with status %d", e.StatusCode)
+}
+
+// requestError marks failures that retrying cannot fix (marshal/build).
+type requestError struct{ err error }
+
+func (e *requestError) Error() string { return e.err.Error() }
+func (e *requestError) Unwrap() error { return e.err }
+
 // NewRunID returns a random UUID (version 4) identifying one run.
 func NewRunID() string {
 	var b [16]byte
@@ -43,19 +61,43 @@ func NewRunID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-// Send POSTs run to baseURL/api/v1/runs with the Bearer key, retrying up to
-// three times with exponential backoff. Each attempt times out after 5s.
-// The API key is only ever placed in the Authorization header.
-func Send(ctx context.Context, baseURL, apiKey string, run Run, client *http.Client) error {
+// SendOnce makes a single POST attempt. A non-2xx response yields an
+// *HTTPError; the API key is only ever placed in the Authorization header.
+func SendOnce(ctx context.Context, baseURL, apiKey string, run Run, client *http.Client) error {
 	if client == nil {
 		client = http.DefaultClient
 	}
 	body, err := json.Marshal(run)
 	if err != nil {
-		return fmt.Errorf("marshal run: %w", err)
+		return &requestError{fmt.Errorf("marshal run: %w", err)}
 	}
 	url := strings.TrimRight(baseURL, "/") + "/api/v1/runs"
 
+	attemptCtx, cancelAttempt := context.WithTimeout(ctx, attemptTimeout)
+	defer cancelAttempt()
+	req, err := http.NewRequestWithContext(attemptCtx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return &requestError{fmt.Errorf("build report request: %w", err)}
+	}
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
+	}
+	return &HTTPError{StatusCode: resp.StatusCode}
+}
+
+// Send POSTs run to baseURL/api/v1/runs, retrying up to three times with
+// exponential backoff. Each attempt times out after 5s. Request-build
+// failures return immediately; everything else is retried.
+func Send(ctx context.Context, baseURL, apiKey string, run Run, client *http.Client) error {
 	var lastErr error
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if attempt > 1 {
@@ -67,28 +109,15 @@ func Send(ctx context.Context, baseURL, apiKey string, run Run, client *http.Cli
 			}
 		}
 
-		attemptCtx, cancelAttempt := context.WithTimeout(ctx, attemptTimeout)
-		req, err := http.NewRequestWithContext(attemptCtx, http.MethodPost, url, bytes.NewReader(body))
-		if err != nil {
-			cancelAttempt()
-			return fmt.Errorf("build report request: %w", err)
-		}
-		req.Header.Set("Authorization", "Bearer "+apiKey)
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := client.Do(req)
-		if err != nil {
-			lastErr = err
-			cancelAttempt()
-			continue
-		}
-		_, _ = io.Copy(io.Discard, resp.Body)
-		_ = resp.Body.Close()
-		cancelAttempt()
-		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		err := SendOnce(ctx, baseURL, apiKey, run, client)
+		if err == nil {
 			return nil
 		}
-		lastErr = fmt.Errorf("report request failed with status %d", resp.StatusCode)
+		var badRequest *requestError
+		if errors.As(err, &badRequest) {
+			return err
+		}
+		lastErr = err
 	}
 	return lastErr
 }

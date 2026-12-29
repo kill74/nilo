@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Nilo.Domain;
 using Nilo.Infrastructure;
+using TaskStatus = Nilo.Domain.TaskStatus;
 
 namespace Nilo.Web;
 
@@ -79,9 +80,10 @@ public sealed partial class AlertDispatchService(
         foreach (Alert alert in due)
         {
             alert.Attempts++;
+            string taskName = taskNames.GetValueOrDefault(alert.TaskId, "unknown");
             WebhookAlert payload = new(
                 alert.Id,
-                taskNames.GetValueOrDefault(alert.TaskId, "unknown"),
+                taskName,
                 alert.FromStatus.ToString(),
                 alert.ToStatus.ToString(),
                 alert.Reason,
@@ -94,7 +96,7 @@ public sealed partial class AlertDispatchService(
             }
             else if (AlertRetry.IsExhausted(alert.Attempts))
             {
-                LogExhausted(logger, alert.Id, alert.Attempts);
+                LogExhausted(logger, alert.Id, alert.TaskId, taskName, alert.ToStatus, alert.CreatedAt, alert.Attempts);
             }
             else
             {
@@ -115,6 +117,6 @@ public sealed partial class AlertDispatchService(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Delivery of alert {AlertId} failed (attempt {Attempts}); next attempt at {NextAttemptAt}.")]
     private static partial void LogFailed(ILogger logger, Guid alertId, int attempts, DateTimeOffset nextAttemptAt);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Alert {AlertId} exhausted after {Attempts} attempts and will not be retried.")]
-    private static partial void LogExhausted(ILogger logger, Guid alertId, int attempts);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Alert {AlertId} for task {TaskId} ({TaskName}) to {ToStatus} exhausted after {Attempts} attempts; created {CreatedAt} and will not be retried.")]
+    private static partial void LogExhausted(ILogger logger, Guid alertId, Guid taskId, string taskName, TaskStatus toStatus, DateTimeOffset createdAt, int attempts);
 }
