@@ -7,6 +7,20 @@ Catch scheduled jobs that fail, go missing or silently import nothing.
 
 ![Dashboard](docs/assets/screenshots/dashboard.png)
 
+## Contents
+
+- [The problem](#the-problem)
+- [Demonstration](#demonstration)
+- [Quickstart](#quickstart-under-5-minutes)
+- [How it works](#how-it-works)
+- [Alert rules](#alert-rules)
+- [Configuration](#configuration)
+- [Known limitations](#known-limitations)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## The problem
 
 Scheduled jobs fail in three quiet ways: they exit non-zero and nobody
@@ -104,6 +118,16 @@ See [docs/configuration.md](docs/configuration.md) and
 - [Configuration](docs/configuration.md)
 - [Development](docs/development.md)
 - [Website](https://kill74.github.io/nilo/) (published from `docs/`)
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report vulnerabilities and the
+operational security guidance.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, test
+requirements, and the pull-request process.
 
 ## License
 
