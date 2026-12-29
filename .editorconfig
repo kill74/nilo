@@ -22,6 +22,10 @@ indent_size = 2
 [*.go]
 indent_style = tab
 
+[*.scss]
+indent_style = space
+indent_size = 2
+
 # EF Core migrations are generated code; analyzer suggestions do not apply.
 [src/**/Migrations/**.cs]
 dotnet_diagnostic.CA1861.severity = none

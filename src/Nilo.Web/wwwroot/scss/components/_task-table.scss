@@ -1,0 +1,65 @@
+// Shared table, rules list and pagination styles.
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.task-table {
+    border-collapse: collapse;
+    width: 100%;
+    background: var(--color-surface);
+}
+
+.task-table th,
+.task-table td {
+    border: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+}
+
+.task-table th {
+    background: var(--color-surface-muted);
+}
+
+.task-table tbody tr:hover {
+    background: var(--color-surface-muted);
+}
+
+.rules {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: var(--space-4);
+}
+
+.rules dt {
+    font-weight: 600;
+}
+
+.rules dd {
+    margin: 0;
+}
+
+@media (max-width: 36rem) {
+    .rules {
+        grid-template-columns: 1fr;
+        gap: var(--space-1) 0;
+    }
+
+    .rules dd {
+        margin-bottom: var(--space-2);
+    }
+
+    .rules dd:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.pagination {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    margin-top: var(--space-4);
+}

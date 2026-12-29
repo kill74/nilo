@@ -53,3 +53,14 @@ the same services (`RunIngestionService`, `TaskService`).
 - Never commit secrets. `.env.example` holds fictitious values only.
 
 See [CONTRIBUTING.md](https://github.com/kill74/nilo/blob/main/CONTRIBUTING.md) for the pull-request process.
+
+## CI
+
+`.github/workflows/ci.yml` runs the .NET restore, format check, build, and
+tests; the Go vet, lint, and test pass; and the internal link check plus a
+strict MkDocs build. Workflow actions are referenced by major version tag:
+`actions/checkout@v6`, `actions/setup-dotnet@v6`, `actions/setup-go@v7`,
+`actions/setup-python@v7`, and `golangci/golangci-lint-action@v9`. The
+Pages workflow uses `actions/configure-pages@v5`,
+`actions/upload-pages-artifact@v4`, and `actions/deploy-pages@v4`, the
+versions recommended by the official GitHub Pages documentation.

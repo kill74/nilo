@@ -1,0 +1,12 @@
+{
+  "name": "nilo-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build script for the Nilo dashboard styles (Dart Sass).",
+  "scripts": {
+    "build:css": "sass src/Nilo.Web/wwwroot/scss/main.scss src/Nilo.Web/wwwroot/css/site.css --no-source-map"
+  },
+  "devDependencies": {
+    "sass": "^2.3.0"
+  }
+}
