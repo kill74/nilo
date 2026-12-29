@@ -4,12 +4,11 @@
     ViewData["Title"] = Model.Task?.Name;
 }
 
-<p><a asp-page="/Index">← All tasks</a></p>
+<p><a asp-page="/Index">Back to tasks</a></p>
 
 @if (Model.Task is { } task)
 {
-    <h1>@task.Name</h1>
-    <p><span class="status status-@task.Status.ToString().ToLowerInvariant()">@task.Status</span></p>
+    <h1>@task.Name <span class="status status-@task.Status.ToString().ToLowerInvariant()">@task.Status</span></h1>
 
     <h2>Rules</h2>
     <dl class="rules">
@@ -34,25 +33,28 @@
     <h2>Run history</h2>
     if (Model.Runs is { } runs && runs.Items.Count > 0)
     {
-        <table class="task-table">
-            <thead>
-                <tr>
-                    <th>Finished</th>
-                    <th>Exit code</th>
-                    <th>Records</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (RunItemResponse run in runs.Items)
-                {
+        <div class="table-scroll">
+            <table class="task-table">
+                <caption class="visually-hidden">Run history for @task.Name</caption>
+                <thead>
                     <tr>
-                        <td>@run.FinishedAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</td>
-                        <td>@run.ExitCode</td>
-                        <td>@(run.Records?.ToString() ?? "—")</td>
+                        <th scope="col">Finished</th>
+                        <th scope="col">Exit code</th>
+                        <th scope="col">Records</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (RunItemResponse run in runs.Items)
+                    {
+                        <tr>
+                            <td>@run.FinishedAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</td>
+                            <td>@run.ExitCode</td>
+                            <td>@(run.Records?.ToString() ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
 
         <nav class="pagination">
             @if (runs.Page > 1)

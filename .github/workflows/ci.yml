@@ -14,9 +14,9 @@ jobs:
     name: .NET build, lint and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
       - name: Restore
@@ -28,6 +28,19 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release --no-build --nologo
 
+  css:
+    name: Sass compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:css
+      - name: Verify compiled CSS is up to date
+        run: git diff --exit-code src/Nilo.Web/wwwroot/css/site.css
+
   go:
     name: Go build, lint and test
     runs-on: ubuntu-latest
@@ -35,9 +48,9 @@ jobs:
       run:
         working-directory: agent
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: agent/go.mod
       - name: Check formatting
@@ -51,7 +64,7 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@v9
         with:
           working-directory: agent
       - name: Test
@@ -61,9 +74,9 @@ jobs:
     name: Docs build and link check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
