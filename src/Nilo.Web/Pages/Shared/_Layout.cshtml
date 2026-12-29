@@ -4,26 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Nilo</title>
-    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
         <a class="brand" asp-page="/Index">Nilo</a>
         <nav>
-            <a asp-page="/Index">Tasks</a>
+            <a asp-page="/Index" aria-current="@(Context.Request.Path == "/" ? "page" : null)">Tasks</a>
             @if (Context.Request.Cookies.ContainsKey("nilo.auth"))
             {
                 <form method="post" asp-page="/Login" asp-page-handler="Logout" class="inline-form">
+                    @Html.AntiForgeryToken()
                     <button type="submit" class="link-button">Log out</button>
                 </form>
             }
             else
             {
-                <a asp-page="/Login">Log in</a>
+                <a asp-page="/Login" aria-current="@(Context.Request.Path == "/Login" ? "page" : null)">Log in</a>
             }
         </nav>
     </header>
-    <main class="container">
+    <main id="main-content" class="container">
         @RenderBody()
     </main>
     <footer class="site-footer">
