@@ -16,6 +16,7 @@
     // Text
     --color-text: #172033;
     --color-text-muted: #5f6b7a;
+    --color-link: #175cd3;
 
     // Lines
     --color-border: #dce3eb;
@@ -51,10 +52,13 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
+        --color-accent: #2dd4bf;
         --color-page: #111827;
         --color-surface: #182230;
         --color-surface-muted: #232c3a;
         --color-text: #edf2f7;
+        --color-text-muted: #98a2b3;
+        --color-link: #8ab4ff;
         --color-border: #334155;
     }
 }
