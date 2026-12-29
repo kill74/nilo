@@ -116,6 +116,7 @@ See [docs/configuration.md](docs/configuration.md) and
 - [Architecture](docs/architecture.md)
 - [API reference](docs/api.md)
 - [Configuration](docs/configuration.md)
+- [Production deployment](docs/deployment.md)
 - [Development](docs/development.md)
 - [Website](https://kill74.github.io/nilo/) (published from `docs/`)
 
