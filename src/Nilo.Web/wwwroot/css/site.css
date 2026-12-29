@@ -7,6 +7,7 @@
   --color-surface-muted: #eef2f6;
   --color-text: #172033;
   --color-text-muted: #5f6b7a;
+  --color-link: #175cd3;
   --color-border: #dce3eb;
   --color-status-pending: #475467;
   --color-status-healthy: #166534;
@@ -32,10 +33,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-accent: #2dd4bf;
     --color-page: #111827;
     --color-surface: #182230;
     --color-surface-muted: #232c3a;
     --color-text: #edf2f7;
+    --color-text-muted: #98a2b3;
+    --color-link: #8ab4ff;
     --color-border: #334155;
   }
 }
@@ -50,6 +54,10 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--color-page);
   color: var(--color-text);
+}
+
+a {
+  color: var(--color-link);
 }
 
 .visually-hidden {
@@ -117,6 +125,11 @@ button[type=submit] {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+  transform: translateY(calc(-100% - var(--space-4)));
+}
+
+.skip-link:focus-visible {
+  transform: none;
 }
 
 .site-header {
@@ -241,6 +254,18 @@ button[type=submit] {
   margin: 0;
 }
 
+@media (max-width: 36rem) {
+  .rules {
+    grid-template-columns: 1fr;
+    gap: var(--space-1) 0;
+  }
+  .rules dd {
+    margin-bottom: var(--space-2);
+  }
+  .rules dd:last-child {
+    margin-bottom: 0;
+  }
+}
 .pagination {
   display: flex;
   gap: var(--space-4);

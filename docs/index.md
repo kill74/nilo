@@ -20,7 +20,9 @@ nilo run --task import-customers -- python import.py
 4. Alerts are delivered as POSTs to one generic webhook URL you configure
    (Teams, Slack, or any HTTP endpoint that accepts JSON).
 
-![Dashboard listing a monitored task](assets/screenshots/dashboard.png)
+![Dashboard listing monitored tasks in different states](assets/screenshots/dashboard.png)
+
+![Task details with rules and run history](assets/screenshots/task-details.png)
 
 ## Start here
 
