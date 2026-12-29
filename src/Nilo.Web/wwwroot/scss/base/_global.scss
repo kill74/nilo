@@ -13,6 +13,10 @@ body {
     color: var(--color-text);
 }
 
+a {
+    color: var(--color-link);
+}
+
 // Visually hidden, for example table captions.
 .visually-hidden {
     position: absolute;
